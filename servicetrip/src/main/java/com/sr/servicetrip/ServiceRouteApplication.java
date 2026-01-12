@@ -6,7 +6,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
-@org.springframework.cloud.openfeign.EnableFeignClients
+@org.springframework.cloud.openfeign.EnableFeignClients(basePackages = "com.sr.servicetrip.integration")
 public class ServiceRouteApplication {
 
 	public static void main(String[] args) {

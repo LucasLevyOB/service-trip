@@ -31,6 +31,10 @@ public class Visitas {
   @Column(name = "data_criacao", nullable = false)
   private Instant dataCriacao;
 
+  @Column(name = "alerta_atraso_enviado")
+  @Builder.Default
+  private Boolean alertaAtrasoEnviado = false;
+
   @PrePersist
   public void prePersist() {
     this.dataCriacao = Instant.now();

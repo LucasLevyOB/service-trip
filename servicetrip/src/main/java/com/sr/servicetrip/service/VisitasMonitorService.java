@@ -7,7 +7,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sr.servicetrip.model.Visitas;
-import com.sr.servicetrip.model.enums.AlertaTipo;
 import com.sr.servicetrip.repository.VisitasRepository;
 
 import java.time.Duration;
@@ -28,7 +27,7 @@ public class VisitasMonitorService {
 
   @Transactional
   public void processarAtrasosPendentes() {
-    List<Visitas> visitas = visitasRepository.buscarVisitasElegiveisParaAlerta(AlertaTipo.ATRASO);
+    List<Visitas> visitas = visitasRepository.buscarVisitasElegiveisParaAlerta();
     if (visitas.isEmpty()) {
       log.debug("Nenhuma visita elegível para alerta de atraso");
       return;
@@ -42,6 +41,8 @@ public class VisitasMonitorService {
         continue;
       }
       alertGateway.registrarAtraso(visita, atraso);
+      visita.setAlertaAtrasoEnviado(true);
+      visitasRepository.save(visita);
     }
   }
 

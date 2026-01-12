@@ -12,6 +12,7 @@ CREATE TABLE visitas (
     id_viagem UUID NOT NULL,
     id_rota_waypoint UUID NOT NULL, -- Referencia logica ao Route Service
     eta_real TIMESTAMP,
+    alerta_atraso_enviado BOOLEAN DEFAULT FALSE,
     data_criacao TIMESTAMP NOT NULL DEFAULT NOW(),
 
     CONSTRAINT fk_visita_viagem

@@ -1,7 +1,6 @@
 package com.sr.servicetrip.integration.gateway;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
 
 import com.sr.servicetrip.integration.route.dto.RotaIntegrationDTO;
 import com.sr.servicetrip.integration.route.dto.RotaWaypointIntegrationDTO;
@@ -10,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-@Component
+@org.springframework.stereotype.Service
 @RequiredArgsConstructor
 public class RouteGatewayImpl implements RouteGateway {
 

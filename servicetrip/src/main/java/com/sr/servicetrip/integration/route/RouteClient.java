@@ -10,7 +10,7 @@ import com.sr.servicetrip.integration.route.dto.RotaWaypointIntegrationDTO;
 import java.util.List;
 import java.util.UUID;
 
-@FeignClient(name = "route-service", url = "${app.services.route.url:http://localhost:8081}")
+@FeignClient(name = "route-service", url = "${app.services.route.url:http://localhost:8080}")
 public interface RouteClient {
 
   @GetMapping("/rotas/{id}")
