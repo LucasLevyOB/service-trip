@@ -1,0 +1,46 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Person(user, "Usuário", "Usuário do sistema (web/mobile)")
+
+System_Boundary(route_sys, "Route Service") {
+  Container(api, "Route API", "REST", "Gerencia planejamento e criação de rotas")
+  ContainerDb(db, "Route DB", "Postgres", "Armazena Rotas, Waypoints, Clientes")
+  Container(mq, "Message Broker", "RabbitMQ/Kafka", "Fila para tarefas de planejamento")
+  Container(workers, "Planner Workers", "Java", "Workers de planejamento e retry")
+  Container_Ext(google, "Google Directions API", "External API", "Serviço externo para cálculo de rotas")
+}
+
+Container_Boundary(api_boundary, "Route API") {
+  Component(api_rest, "REST API", "HTTP/JSON", "Expor endpoints: /rotas")
+  Component(route_mgmt, "Route Management", "Domain Service", "CRUD de rotas; inicia planejamento")
+  Component(repos, "Repository Layer", "DB Access", "Acesso às tabelas: Cliente, Rota, Waypoint")
+  Component(planner_orch, "Planner Orchestrator", "Coordinator", "Orquestra planejamento; publica na fila")
+  Component(retry_ctrl, "Retry Controller", "Component", "Gerencia tentativas de cálculo de rota")
+}
+
+Container_Boundary(workers_boundary, "Planner Workers") {
+  Component(planner_worker, "Planner Worker", "Worker", "Calcula rota via Google; atualiza DB")
+  Component(retry_worker, "Retry Worker", "Worker", "Re-submete falhas para novo planejamento")
+}
+
+' Relationships
+Rel(user, api_rest, "Cria/Consulta Rotas")
+Rel(api_rest, route_mgmt, "Chama")
+Rel(route_mgmt, repos, "Lê/Grava rotas")
+Rel(route_mgmt, planner_orch, "Solicita planejamento")
+
+Rel(planner_orch, mq, "Publica tarefa")
+Rel(mq, planner_worker, "Entrega tarefa")
+Rel(planner_worker, google, "Calcula rota")
+Rel(planner_worker, repos, "Salva geometria/waypoints")
+Rel(planner_worker, mq, "Publica retry em falha")
+
+Rel(mq, retry_worker, "Mensagens de retry")
+Rel(retry_worker, retry_ctrl, "Valida política")
+Rel(retry_worker, planner_orch, "Re-envia para planejamento")
+
+Rel(api_rest, db, "Persistência")
+@enduml

@@ -1,0 +1,42 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Person(user, "Usuário", "Usuário do sistema (web/mobile)")
+
+System_Boundary(trip_sys, "Trip Service") {
+  Container(api, "Trip API", "REST", "Gerencia execução de viagens e visitas")
+  ContainerDb(db, "Trip DB", "Postgres", "Armazena Viagens e Visitas")
+  
+  Container_Ext(route_svc, "Route Service", "Internal Microservice", "Consulta detalhes de rotas e waypoints")
+  Container_Ext(alert_svc, "Alert Service", "Internal Microservice", "Recebe solicitações de alerta")
+  Container_Ext(veiculoSvc, "Vehicle Service", "External Service", "Dados de veículos")
+}
+
+Container_Boundary(api_boundary, "Trip API") {
+  Component(api_rest, "REST API", "HTTP/JSON", "Expor endpoints: /viagens, /visitas, /relatorios")
+  Component(trip_srv, "Trip Service", "Domain Service", "Gestão do ciclo de vida da viagem")
+  Component(visit_srv, "Visit Service", "Domain Service", "Registro de visitas realizadas")
+  Component(monitor_srv, "Visit Monitor Service", "Domain Service", "Analisa atrasos e dispara alertas")
+  Component(report_srv, "Report Service", "Domain Service", "Gera relatórios de desempenho")
+  Component(repos, "Repository Layer", "DB Access", "Tabelas: Viagem, Visitas")
+}
+
+' Relationships
+Rel(user, api_rest, "Gerencia Viagens")
+Rel(api_rest, trip_srv, "Chama")
+Rel(api_rest, visit_srv, "Chama")
+Rel(api_rest, report_srv, "Chama")
+
+Rel(trip_srv, repos, "Persiste Viagem")
+Rel(visit_srv, repos, "Persiste Visita")
+
+Rel(trip_srv, route_svc, "Busca dados da rota (sync/async)")
+Rel(trip_srv, veiculoSvc, "Valida veículo")
+
+Rel(monitor_srv, repos, "Monitora Visitas vs Eta")
+Rel(monitor_srv, alert_svc, "Envia alerta de atraso (POST/Event)")
+
+Rel(api_rest, db, "Persistência")
+@enduml

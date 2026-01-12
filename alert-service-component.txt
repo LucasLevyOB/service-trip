@@ -1,0 +1,28 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+Person(user, "Usuário", "Recebe notificações")
+System_Ext(trip_svc, "Trip Service", "Origem dos alertas")
+
+System_Boundary(alert_sys, "Alert Service") {
+  Container(api, "Alert API", "REST", "Recebe e consulta alertas")
+  ContainerDb(db, "Alert DB", "Postgres", "Armazena histórico de Alertas")
+}
+
+Container_Boundary(api_boundary, "Alert API") {
+  Component(api_rest, "REST API", "HTTP/JSON", "Expor endpoints: /alertas")
+  Component(alert_srv, "Alert Service", "Domain Service", "Regras de criação e notificação")
+  Component(repos, "Repository Layer", "DB Access", "Tabela: Alertas")
+}
+
+' Relationships
+Rel(trip_svc, api_rest, "Envia Alerta (POST)")
+Rel(user, api_rest, "Consulta Alertas")
+
+Rel(api_rest, alert_srv, "Processa")
+Rel(alert_srv, repos, "Salva Alerta")
+
+Rel(api_rest, db, "Persistência")
+@enduml
