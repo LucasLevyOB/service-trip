@@ -1,0 +1,113 @@
+@startuml
+skinparam componentStyle uml2
+skinparam packageStyle rectangle
+
+package "com.sr.servicetrip" {
+
+    package "controller" {
+        class ViagemController {
+            + criar(dto: CriarViagemDTO): ResponseEntity<ViagemResponseDTO>
+            + iniciar(id: UUID, dto: IniciarViagemDTO): ResponseEntity<ViagemResponseDTO>
+            + finalizar(id: UUID, dto: FinalizarViagemDTO): ResponseEntity<ViagemResponseDTO>
+            + buscar(id: UUID): ResponseEntity<ViagemResponseDTO>
+            + listarPorRota(rotaId: UUID): ResponseEntity<List<ViagemResponseDTO>>
+            + getRotaCompleta(id: UUID): ResponseEntity<RotaCompletaDTO>
+        }
+
+        class VisitasController {
+            + registrar(viagemId: UUID, dto: RegistrarVisitaDTO): ResponseEntity<VisitaResponseDTO>
+            + listarPorViagem(viagemId: UUID): ResponseEntity<List<VisitaResponseDTO>>
+            + buscar(id: UUID): ResponseEntity<VisitaResponseDTO>
+        }
+    }
+
+    package "service" {
+        class ViagemService {
+            + criar(dto: CriarViagemDTO): ViagemResponseDTO
+            + iniciar(viagemId: UUID, dto: IniciarViagemDTO): ViagemResponseDTO
+            + finalizar(viagemId: UUID, dto: FinalizarViagemDTO): ViagemResponseDTO
+            + buscar(viagemId: UUID): ViagemResponseDTO
+            + listarPorRota(rotaId: UUID): List<ViagemResponseDTO>
+            + rotaCompletaDaViagem(viagemId: UUID): RotaCompletaDTO
+        }
+
+        class VisitasService {
+            + registrar(viagemId: UUID, dto: RegistrarVisitaDTO): VisitaResponseDTO
+            + listarPorViagem(viagemId: UUID): List<VisitaResponseDTO>
+            + buscar(visitaId: UUID): VisitaResponseDTO
+            - validarViagemEmAndamento(viagem: Viagem): void
+        }
+
+        class VisitasMonitorService {
+            + verificarAtrasos(): void
+        }
+    }
+
+    package "model" {
+        class Viagem {
+            - id: UUID
+            - rotaId: UUID
+            - veiculoRef: String
+            - tempoRealTotal: Integer
+            - dataInicio: Instant
+            - dataFim: Instant
+        }
+
+        class Visitas {
+            - id: UUID
+            - rotaWaypointId: UUID
+            - etaReal: Instant
+            - dataCriacao: Instant
+            - alertaAtrasoEnviado: Boolean
+            + prePersist(): void
+        }
+    }
+
+    package "repository" {
+        interface ViagemRepository {
+            + findByRotaId(rotaId: UUID): List<Viagem>
+        }
+
+        interface VisitasRepository {
+            + findByViagemIdOrderByDataCriacaoAsc(viagemId: UUID): List<Visitas>
+            + existsByViagemIdAndRotaWaypointId(viagemId: UUID, rotaWaypointId: UUID): boolean
+            + findVisitasPendentesDeAlerta(agora: Instant): List<Visitas>
+        }
+    }
+
+    package "integration.gateway" {
+        interface RouteGateway {
+            + findRotaById(id: UUID): Optional<RotaIntegrationDTO>
+            + findWaypointsByRotaId(rotaId: UUID): List<RotaWaypointIntegrationDTO>
+            + findRotaWaypointById(id: UUID): Optional<RotaWaypointIntegrationDTO>
+        }
+
+        interface AlertGateway {
+             + enviarAlerta(alerta: AlertaRequestDTO): void
+        }
+
+        class RouteGatewayImpl implements RouteGateway
+        class AlertGatewayImpl implements AlertGateway
+    }
+}
+
+' Relationships
+ViagemController --> ViagemService
+VisitasController --> VisitasService
+
+ViagemService --> ViagemRepository
+ViagemService --> RouteGateway
+ViagemService ..> Viagem : uses
+
+VisitasService --> VisitasRepository
+VisitasService --> ViagemRepository
+VisitasService --> RouteGateway
+VisitasService ..> Visitas : uses
+VisitasService ..> Viagem : uses
+
+VisitasMonitorService --> VisitasRepository
+VisitasMonitorService --> AlertGateway
+
+Visitas "0..*" -- "1" Viagem : pertence a >
+
+@enduml
